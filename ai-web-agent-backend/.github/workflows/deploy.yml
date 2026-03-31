@@ -1,0 +1,85 @@
+name: Deploy Backend
+
+on:
+  workflow_dispatch:
+    inputs:
+      image-tag:
+        description: "Image tag to deploy (e.g. latest)"
+        required: true
+        default: "latest"
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::361809382565:role/GitHubActionsRole
+          aws-region: ap-south-2
+
+      - name: Verify image exists in ECR
+        run: |
+          aws ecr describe-images \
+            --repository-name ai-web-agent/backend \
+            --image-ids imageTag=${{ github.event.inputs.image-tag }} \
+            --region ap-south-2 > /dev/null || {
+            echo "❌ Tag '${{ github.event.inputs.image-tag }}' not found in ECR. Run the build workflow first."
+            exit 1
+          }
+
+      - name: Ensure CloudWatch log group exists
+        run: |
+          LOG_GROUP=$(aws ecs describe-task-definition \
+            --task-definition ai-web-agent-backend --region ap-south-2 \
+            --output json \
+            | python3 -c "import sys,json; opts=json.load(sys.stdin)['taskDefinition']['containerDefinitions'][0]['logConfiguration']['options']; print(opts['awslogs-group'])")
+          echo "Log group: $LOG_GROUP"
+          aws logs create-log-group --log-group-name "$LOG_GROUP" --region ap-south-2 2>/dev/null || true
+
+      - name: Register new task definition and deploy
+        run: |
+          IMAGE=361809382565.dkr.ecr.ap-south-2.amazonaws.com/ai-web-agent/backend:${{ github.event.inputs.image-tag }}
+
+          TASK_DEF=$(aws ecs describe-task-definition \
+            --task-definition ai-web-agent-backend \
+            --region ap-south-2 \
+            --query 'taskDefinition' \
+            | jq --arg IMAGE "$IMAGE" '
+                .containerDefinitions[0].image = $IMAGE
+                | del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
+                      .placementConstraints, .compatibilities, .registeredAt, .registeredBy)')
+
+          NEW_ARN=$(aws ecs register-task-definition \
+            --region ap-south-2 \
+            --cli-input-json "$TASK_DEF" \
+            --query 'taskDefinition.taskDefinitionArn' \
+            --output text)
+
+          aws ecs update-service \
+            --cluster ai-web-agent-cluster \
+            --service backend-service \
+            --task-definition "$NEW_ARN" \
+            --region ap-south-2
+
+          echo "Deployed: $NEW_ARN"
+
+      - name: Wait for service to stabilize
+        run: |
+          aws ecs wait services-stable \
+            --cluster ai-web-agent-cluster \
+            --services backend-service \
+            --region ap-south-2 || echo "⚠️ Still stabilizing — check ECS console."
+
+      - name: Summary
+        run: |
+          echo "## 🚀 Backend deployed" >> $GITHUB_STEP_SUMMARY
+          echo "- Image tag: \`${{ github.event.inputs.image-tag }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- Service: \`backend-service\`" >> $GITHUB_STEP_SUMMARY
+          echo "- Cluster: \`ai-web-agent-cluster\`" >> $GITHUB_STEP_SUMMARY
+          echo "- Triggered by: ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY

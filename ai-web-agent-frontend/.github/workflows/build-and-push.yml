@@ -1,0 +1,55 @@
+name: Build and Push Frontend to ECR
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint || echo "⚠️ Lint warnings"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::361809382565:role/GitHubActionsRole
+          aws-region: ap-south-2
+
+      - name: Login to ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push
+        run: |
+          IMAGE=361809382565.dkr.ecr.ap-south-2.amazonaws.com/ai-web-agent/frontend
+          BUILD_TIME=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          docker build --no-cache \
+            --build-arg BUILD_SHA=${{ github.sha }} \
+            --build-arg BUILD_TIME=$BUILD_TIME \
+            -t $IMAGE:latest .
+          docker push $IMAGE:latest
+
+      - name: Summary
+        run: |
+          echo "## ✅ Frontend pushed" >> $GITHUB_STEP_SUMMARY
+          echo "- Tag: \`latest\`" >> $GITHUB_STEP_SUMMARY
+          echo "- Commit: \`${GITHUB_SHA::7}\`" >> $GITHUB_STEP_SUMMARY
+          echo "> Trigger **Deploy Frontend** to update ECS." >> $GITHUB_STEP_SUMMARY

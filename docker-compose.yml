@@ -1,0 +1,35 @@
+# docker-compose.yml — local development
+#
+# Prerequisites:
+#   1. Copy ai-web-agent-backend/.env.example to ai-web-agent-backend/.env
+#      and fill in GROQ_SECRET_KEY (set LOCAL_DEV=true to skip AWS).
+#   2. docker compose up --build
+#
+# Services:
+#   backend  → http://localhost:8000   (FastAPI / uvicorn)
+#   frontend → http://localhost:3000   (Next.js)
+
+services:
+  backend:
+    build:
+      context: ./ai-web-agent-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./ai-web-agent-backend/.env
+    environment:
+      # Allow the frontend origin in CORS during local dev
+      ALLOWED_ORIGINS: "http://localhost:3000"
+
+  frontend:
+    build:
+      context: ./ai-web-agent-frontend
+      args:
+        # Point the Next.js bundle at the local backend
+        NEXT_PUBLIC_BACKEND_URL: "http://localhost:8000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    environment:
+      NODE_ENV: production
