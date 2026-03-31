@@ -3,6 +3,8 @@ name: Build and Push Backend to ECR
 on:
   push:
     branches: [main]
+    paths:
+      - "ai-web-agent-backend/**"
   workflow_dispatch:
 
 permissions:
@@ -12,6 +14,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-web-agent-backend
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -19,15 +25,15 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::361809382565:role/GitHubActionsRole
-          aws-region: ap-south-2
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Login to ECR
         uses: aws-actions/amazon-ecr-login@v2
 
       - name: Build and push
         run: |
-          IMAGE=361809382565.dkr.ecr.ap-south-2.amazonaws.com/ai-web-agent/backend
+          IMAGE=${{ secrets.ECR_REGISTRY }}/ai-web-agent/backend
           BUILD_TIME=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           docker build \
             --build-arg BUILD_SHA=${{ github.sha }} \

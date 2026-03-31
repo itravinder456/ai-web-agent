@@ -47,6 +47,12 @@ htmlcov/
 # ── Deploy (contains account-specific AWS ARNs & IDs) ────────────────────────
 deploy/
 
+# ── TypeScript / Next.js generated ───────────────────────────────────────────
+*.tsbuildinfo
+next-env.d.ts
+.pnpm-debug.log*
+.vercel
+
 # ── Misc ─────────────────────────────────────────────────────────────────────
 *.pem
 *.key
