@@ -60,4 +60,14 @@ The server will start at `http://127.0.0.1:8000`.
 
 ### API Endpoints
 
-- **POST `/ask-stream**`: Accepts a JSON body `{"question": "your query"}` and returns a Server-Sent Events (SSE) stream containing tokenized answers and source metadata.
+- **POST `/api/ask-stream`**: Accepts a JSON body `{"question": "your query"}` and returns a Server-Sent Events (SSE) stream containing tokenized answers and source metadata.
+- **GET `/api/version`**: Returns the deployed build SHA and timestamp.
+
+### Running tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest --cov=app --cov-report=term-missing
+```
+
+See the [root README](../README.md) for the full architecture overview, Docker Compose setup, and deployment guide.

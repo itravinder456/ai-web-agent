@@ -2,7 +2,7 @@
 AWS AssumeRole utility.
 
 Role ARN and region are read from environment variables:
-  AWS_ROLE_ARN = "arn:aws:iam::361809382565:role/ai-agent"
+  AWS_ROLE_ARN = "arn:aws:iam::123456789012:role/ai-agent"
   AWS_REGION   = "ap-south-2"
 
 Usage

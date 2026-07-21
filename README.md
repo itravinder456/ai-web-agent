@@ -1,5 +1,8 @@
 # AI Web Agent
 
+[![Tests](https://github.com/itravinder456/ai-web-agent/actions/workflows/test.yml/badge.svg)](https://github.com/itravinder456/ai-web-agent/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 An AI-powered research assistant that decides whether a question can be answered from general knowledge or needs live web search, then streams a grounded markdown answer back to the user in real time.
 
 ---
@@ -156,9 +159,9 @@ ai-web-agent/
 │   ├── Dockerfile              # Multi-stage build
 │   └── package.json
 ├── deploy/
-│   ├── DEPLOYMENT.md           # ECS Fargate deployment guide
-│   ├── deploy.ps1              # CI/CD deploy script
-│   └── *.json                  # ECS task definitions
+│   ├── DEPLOYMENT.md           # ECS Fargate deployment guide (tracked)
+│   ├── deploy.ps1              # Deploy script (gitignored — account-specific)
+│   └── *.json                  # ECS task definitions (gitignored — account-specific)
 └── docker-compose.yml          # Local dev orchestration
 ```
 
@@ -193,6 +196,24 @@ Returns the deployed build SHA and timestamp.
 
 ---
 
+## Testing
+
+```bash
+cd ai-web-agent-backend
+pip install -r requirements-dev.txt
+pytest --cov=app --cov-report=term-missing
+```
+
+The suite covers the router/search/scrape/answer nodes, the full LangGraph agent flow (both routing paths), the SSE API routes, the scraper/search services, and the config/secrets loader — all with the LLM, search, and HTTP calls mocked out, so no API keys or network access are required to run it. Frontend checks (`eslint`, `tsc --noEmit`, production build) run in the same CI workflow.
+
+---
+
 ## Deployment
 
-See [deploy/DEPLOYMENT.md](deploy/DEPLOYMENT.md) for the full AWS ECS Fargate deployment guide.
+Deployed on AWS ECS Fargate behind an Application Load Balancer (path-based routing: `/api/*` → backend, `/*` → frontend). See [deploy/DEPLOYMENT.md](deploy/DEPLOYMENT.md) for the full guide, including the architecture diagram and a "lessons learned" section covering real issues hit along the way (AZ mismatches, security group rules, IAM role-chaining on ECS).
+
+---
+
+## License
+
+[MIT](LICENSE)

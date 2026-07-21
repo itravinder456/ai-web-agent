@@ -13,8 +13,8 @@ Key rules
     2. .env / process environment variables
 
 AWS setup (environment or ECS task definition):
-  AWS_SECRET_NAME = "arn:aws:secretsmanager:ap-south-2:361809382565:secret:ai-web-agent/dev-qs00ki"
-  AWS_ROLE_ARN    = "arn:aws:iam::361809382565:role/ai-agent"  # role to assume
+  AWS_SECRET_NAME = "arn:aws:secretsmanager:ap-south-2:123456789012:secret:ai-web-agent/dev-qs00ki"
+  AWS_ROLE_ARN    = "arn:aws:iam::123456789012:role/ai-agent"  # role to assume
   AWS_REGION      = "ap-south-2"      # defaults to ap-south-2
 
   If AWS_ROLE_ARN is set, the loader calls STS AssumeRole first and uses
@@ -27,8 +27,8 @@ AWS secret must be a JSON object, e.g.:
   }
 
 .env file (local dev):
-  AWS_SECRET_NAME=arn:aws:secretsmanager:ap-south-2:361809382565:secret:ai-web-agent/dev-qs00ki
-  AWS_ROLE_ARN=arn:aws:iam::361809382565:role/ai-agent
+  AWS_SECRET_NAME=arn:aws:secretsmanager:ap-south-2:123456789012:secret:ai-web-agent/dev-qs00ki
+  AWS_ROLE_ARN=arn:aws:iam::123456789012:role/ai-agent
   AWS_REGION=ap-south-2
   GROQ_MODEL=llama-3.1-8b-instant
 """

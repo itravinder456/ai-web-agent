@@ -44,8 +44,9 @@ coverage/
 htmlcov/
 .pytest_cache/
 
-# ── Deploy (contains account-specific AWS ARNs & IDs) ────────────────────────
-deploy/
+# ── Deploy (task defs & scripts contain account-specific AWS ARNs & IDs) ─────
+deploy/*
+!deploy/DEPLOYMENT.md
 
 # ── TypeScript / Next.js generated ───────────────────────────────────────────
 *.tsbuildinfo
